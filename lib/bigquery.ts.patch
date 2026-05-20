@@ -1,0 +1,29 @@
+import { BigQuery } from "@google-cloud/bigquery";
+import * as fs from "fs";
+import * as path from "path";
+
+let client: BigQuery | null = null;
+
+function getBigQueryClient(): BigQuery {
+  if (client) return client;
+
+  // Try reading from file first (works locally and on Vercel if bundled)
+  const keyPath = path.join(process.cwd(), "service_account.json");
+  
+  let credentials: any;
+  
+  if (fs.existsSync(keyPath)) {
+    credentials = JSON.parse(fs.readFileSync(keyPath, "utf-8"));
+  } else {
+    const credJson = process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON;
+    if (!credJson) throw new Error("No credentials found");
+    credentials = JSON.parse(credJson);
+  }
+
+  client = new BigQuery({
+    projectId: credentials.project_id,
+    credentials,
+  });
+
+  return client;
+}
